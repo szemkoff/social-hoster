@@ -319,6 +319,43 @@ function ensureSchema(sqlite: Database.Database) {
       created_at INTEGER NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS post_metrics (
+      id TEXT PRIMARY KEY NOT NULL,
+      workspace_id TEXT REFERENCES workspaces(id) ON DELETE SET NULL,
+      post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+      platform_id TEXT NOT NULL REFERENCES platforms(id),
+      platform_type TEXT NOT NULL,
+      platform_post_id TEXT,
+      captured_on TEXT NOT NULL,
+      captured_at INTEGER NOT NULL,
+      source TEXT NOT NULL,
+      impressions INTEGER,
+      reach INTEGER,
+      likes INTEGER,
+      comments INTEGER,
+      shares INTEGER,
+      saves INTEGER,
+      clicks INTEGER,
+      views INTEGER,
+      inquiries INTEGER,
+      raw TEXT
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS post_metrics_post_platform_day_unique
+      ON post_metrics(post_id, platform_id, captured_on);
+
+    CREATE TABLE IF NOT EXISTS account_metrics (
+      id TEXT PRIMARY KEY NOT NULL,
+      workspace_id TEXT REFERENCES workspaces(id) ON DELETE SET NULL,
+      platform_id TEXT NOT NULL REFERENCES platforms(id),
+      platform_type TEXT NOT NULL,
+      captured_on TEXT NOT NULL,
+      captured_at INTEGER NOT NULL,
+      followers INTEGER,
+      source TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS account_metrics_platform_day_unique
+      ON account_metrics(platform_id, captured_on);
+
     CREATE TABLE IF NOT EXISTS schedules (
       id TEXT PRIMARY KEY NOT NULL,
       workspace_id TEXT REFERENCES workspaces(id) ON DELETE SET NULL,
