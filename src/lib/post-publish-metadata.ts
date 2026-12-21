@@ -4,11 +4,51 @@ export type InstagramPublishContentType = "feed" | "reel" | "story" | "carousel"
 
 export type TrialReelGraduationStrategy = "MANUAL" | "SS_PERFORMANCE";
 
+/**
+ * A call-to-action button on a Facebook Page post (for example a WhatsApp
+ * button). `type` is Facebook's call_to_action type; `link` is where the
+ * button leads, for example https://wa.me/17544446729?text=DESTINY.
+ */
+export type StoredCallToAction = {
+  type: string;
+  link: string;
+};
+
+export function normalizeCallToAction(value: unknown): StoredCallToAction | undefined {
+  if (!isRecord(value)) return undefined;
+  const rawType = typeof value.type === "string" ? value.type.trim().toUpperCase() : "";
+  const rawLink = typeof value.link === "string"
+    ? value.link.trim()
+    : typeof value.url === "string"
+      ? value.url.trim()
+      : "";
+  if (!/^[A-Z][A-Z0-9_]{1,40}$/.test(rawType)) return undefined;
+  try {
+    const url = new URL(rawLink);
+    if (url.protocol !== "https:") return undefined;
+  } catch {
+    return undefined;
+  }
+  return { type: rawType, link: rawLink };
+}
+
+/** Builds a WhatsApp chat link, with optional prefilled text. Digits only in the number. */
+export function buildWhatsAppLink(phoneNumber: string, text?: string): string {
+  const digits = phoneNumber.replace(/\D/g, "");
+  if (digits.length < 8 || digits.length > 15) {
+    throw new Error("A WhatsApp number needs 8 to 15 digits including the country code.");
+  }
+  const base = `https://wa.me/${digits}`;
+  return text && text.trim() ? `${base}?text=${encodeURIComponent(text.trim())}` : base;
+}
+
 export type StoredPlatformOverride = {
   caption?: string;
   firstComment?: string;
   format?: string;
   collaborators?: string[];
+  /** Facebook only: button on the post. Needs a link post; see the Facebook provider. */
+  callToAction?: StoredCallToAction;
   /**
    * Instagram Trial Reel. When set, the Reel is shown to non-followers first.
    * MANUAL: graduate from the Instagram app. SS_PERFORMANCE: auto-graduate when it performs well.
@@ -173,6 +213,8 @@ function readOverrideMap(value: unknown): Record<string, StoredPlatformOverride>
         (entry): entry is string => typeof entry === "string" && entry.trim().length > 0
       );
     }
+    const callToAction = normalizeCallToAction(item.callToAction ?? item.call_to_action);
+    if (callToAction) override.callToAction = callToAction;
     const trialReel = normalizeTrialReelStrategy(
       item.trialReel ?? item.trialParams ?? item.trial_params
     ) ?? (

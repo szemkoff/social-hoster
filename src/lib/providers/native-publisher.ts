@@ -14,6 +14,7 @@ import { mediaTypeFromUrl } from "@/lib/media-url";
 import type { PublishResult as PipelinePublishResult } from "@/lib/pipeline/publisher";
 import type {
   InstagramPublishContentType,
+  StoredCallToAction,
   TrialReelGraduationStrategy,
 } from "@/lib/post-publish-metadata";
 import type { PublishContent } from "./types";
@@ -30,6 +31,7 @@ export type NativePublishInput = {
   platformFormat?: string;
   firstComment?: string;
   collaborators?: string[];
+  callToAction?: StoredCallToAction;
   trialReel?: TrialReelGraduationStrategy;
 };
 
@@ -237,6 +239,10 @@ function buildPublishExtra(target: NativePublishInput) {
 
   if (target.trialReel) {
     extra.trialReel = target.trialReel;
+  }
+
+  if (target.callToAction && normalizeNativePlatform(target.platform.type) === "facebook") {
+    extra.callToAction = target.callToAction;
   }
 
   if (

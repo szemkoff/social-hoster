@@ -235,6 +235,19 @@ export class FacebookProvider extends OAuthProvider {
     content: PublishContent
   ): Promise<PublishResult> {
     const mediaUrls = content.mediaUrls ?? [];
+    const callToAction = readCallToAction(content);
+    if (callToAction) {
+      // Facebook accepts a call-to-action button only on a link post. Photos
+      // and videos cannot carry one, so refuse rather than publish the post
+      // without the button or without its pictures.
+      if (mediaUrls.length > 0) {
+        throw new PublishError(
+          "A Facebook call-to-action button needs a link post. Remove the images for Facebook, or remove the button.",
+          { platform: this.platformName }
+        );
+      }
+      return this.publishTextOrLink(accessToken, pageId, content);
+    }
     // The publisher labels any multi-image post "carousel"; on Facebook that
     // becomes a multi-photo post. Videos inside a carousel are not supported
     // here, so only image URLs are attached.
@@ -256,8 +269,17 @@ export class FacebookProvider extends OAuthProvider {
     pageId: string,
     content: PublishContent
   ): Promise<PublishResult> {
-    const payload: Record<string, string> = { message: content.text };
+    const payload: Record<string, unknown> = { message: content.text };
     if (content.linkUrl) payload.link = content.linkUrl;
+    const callToAction = readCallToAction(content);
+    if (callToAction) {
+      // Facebook requires the button's link to equal the post's own link.
+      payload.link = callToAction.link;
+      payload.call_to_action = {
+        type: callToAction.type,
+        value: { link: callToAction.link },
+      };
+    }
 
     const body = await this.requestJson<Record<string, unknown>>(
       "POST",
@@ -379,6 +401,13 @@ function extraFacebookScopes() {
     .split(",")
     .map((scope) => scope.trim())
     .filter(Boolean);
+}
+
+function readCallToAction(content: PublishContent): { type: string; link: string } | null {
+  const raw = recordValue(recordValue(content.extra).callToAction);
+  const type = optionalString(raw.type);
+  const link = optionalString(raw.link);
+  return type && link ? { type, link } : null;
 }
 
 function extraString(content: PublishContent, ...keys: string[]) {
