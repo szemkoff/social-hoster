@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { readStoredConnectionConfig } from "@/lib/connection-config";
 import type {
   InstagramPublishContentType,
+  StoredCallToAction,
   TrialReelGraduationStrategy,
 } from "@/lib/post-publish-metadata";
 import {
@@ -31,6 +32,7 @@ export type PublishPlatformInput = {
   platformFormat?: string;
   firstComment?: string;
   collaborators?: string[];
+  callToAction?: StoredCallToAction;
   trialReel?: TrialReelGraduationStrategy;
 };
 

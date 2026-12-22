@@ -133,6 +133,7 @@ export async function executePostPublish(
           platformFormat: override.format,
           firstComment: override.firstComment,
           collaborators: override.collaborators,
+          callToAction: override.callToAction,
           trialReel: instagramContentType === "reel" ? override.trialReel : undefined,
         },
       ]);
