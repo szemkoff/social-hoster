@@ -372,6 +372,47 @@ export const postTargets = sqliteTable("post_targets", {
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
 
+// ── Post metrics (engagement snapshots) ───────────────────────────────
+// One row per post, channel and capture day. Re-collecting on the same day
+// overwrites that day's row, so the table holds a daily history.
+export const postMetrics = sqliteTable("post_metrics", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
+  postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+  platformId: text("platform_id").notNull().references(() => platforms.id),
+  platformType: text("platform_type").notNull(),
+  platformPostId: text("platform_post_id"),
+  capturedOn: text("captured_on").notNull(), // YYYY-MM-DD (UTC)
+  capturedAt: integer("captured_at", { mode: "timestamp" }).notNull(),
+  source: text("source").notNull(), // "zernio" | "facebook" | "youtube"
+  impressions: integer("impressions"),
+  reach: integer("reach"),
+  likes: integer("likes"),
+  comments: integer("comments"),
+  shares: integer("shares"),
+  saves: integer("saves"),
+  clicks: integer("clicks"),
+  views: integer("views"),
+  inquiries: integer("inquiries"), // logged by hand; never overwritten by a sync
+  raw: text("raw", { mode: "json" }).$type<Record<string, unknown>>(),
+}, (table) => [
+  uniqueIndex("post_metrics_post_platform_day_unique").on(table.postId, table.platformId, table.capturedOn),
+]);
+
+// ── Account metrics (follower snapshots) ──────────────────────────────
+export const accountMetrics = sqliteTable("account_metrics", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
+  platformId: text("platform_id").notNull().references(() => platforms.id),
+  platformType: text("platform_type").notNull(),
+  capturedOn: text("captured_on").notNull(),
+  capturedAt: integer("captured_at", { mode: "timestamp" }).notNull(),
+  followers: integer("followers"),
+  source: text("source").notNull(),
+}, (table) => [
+  uniqueIndex("account_metrics_platform_day_unique").on(table.platformId, table.capturedOn),
+]);
+
 // ── Schedule (cron jobs config) ───────────────────────────────────────
 export const schedules = sqliteTable("schedules", {
   id: text("id").primaryKey(),

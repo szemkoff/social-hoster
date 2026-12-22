@@ -1,4 +1,5 @@
 import cron from "node-cron";
+import { ensurePostMetricsWorker } from "@/lib/analytics/worker";
 import { db } from "@/db";
 import { pipelineRuns, schedules } from "@/db/schema";
 import { and, eq, isNotNull } from "drizzle-orm";
@@ -45,6 +46,7 @@ export async function initScheduler(): Promise<void> {
   await ensureRecoveredAbandonedRuns();
   ensureReadyQueueWorker();
   ensureTokenRefreshWorker();
+  ensurePostMetricsWorker();
   ensureProfileRefreshWorker();
   ensureBirdSessionCheckWorker();
   ensureDripQueueWorker();
@@ -116,6 +118,7 @@ export async function ensureSchedulerReady(): Promise<void> {
   await ensureRecoveredAbandonedRuns();
   ensureReadyQueueWorker();
   ensureTokenRefreshWorker();
+  ensurePostMetricsWorker();
   ensureProfileRefreshWorker();
   ensureBirdSessionCheckWorker();
   ensureBlogAutomationWorker();
