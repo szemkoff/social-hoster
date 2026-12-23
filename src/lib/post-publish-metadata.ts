@@ -130,7 +130,31 @@ export function resolvePlatformOverride(
   );
 }
 
+/**
+ * Removes repeated URLs from a media list and keeps the order of the first
+ * occurrence of each, so a carousel never shows the same picture twice.
+ */
+export function uniqueMediaUrls(urls: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const url of urls) {
+    const key = url.trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(key);
+  }
+  return out;
+}
+
 export function resolvePlatformMediaUrls(
+  metadata: PostPublishMetadata,
+  platform: PublishPlatformIdentity,
+  fallbackMediaUrl: string | null | undefined
+): string[] {
+  return uniqueMediaUrls(resolveRawPlatformMediaUrls(metadata, platform, fallbackMediaUrl));
+}
+
+function resolveRawPlatformMediaUrls(
   metadata: PostPublishMetadata,
   platform: PublishPlatformIdentity,
   fallbackMediaUrl: string | null | undefined

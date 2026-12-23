@@ -6,7 +6,7 @@ import {
   requireApiWorkspaceViewer,
 } from "@/lib/api-authorization";
 import { recordTenantAuditEvent } from "@/lib/audit";
-import { readStringArray } from "@/lib/post-publish-metadata";
+import { normalizePostPublishMetadata, readStringArray } from "@/lib/post-publish-metadata";
 import crypto from "node:crypto";
 import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 
@@ -67,10 +67,21 @@ export async function GET(request: NextRequest) {
       publishedAt: row.publishedAt?.toISOString() ?? null,
       platformOverrides:
         (row.metadata as Record<string, unknown> | null)?.platformOverrides ?? {},
+      // The stored media lists, so a repeated picture in a carousel is visible.
+      ...readMediaLists(row.metadata),
       metadata: undefined,
       targets: targets.filter((target) => target.postId === row.id),
     })),
   });
+}
+
+function readMediaLists(metadata: unknown) {
+  const normalized = normalizePostPublishMetadata(metadata);
+  return {
+    mediaUrls: normalized.mediaUrls,
+    mediaUrlsByPlatformId: normalized.mediaUrlsByPlatformId,
+    mediaUrlsByPlatformType: normalized.mediaUrlsByPlatformType,
+  };
 }
 
 function parseDateParam(value: string | null) {
